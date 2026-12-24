@@ -1,0 +1,27 @@
+{
+  "logLevel": "Warning",
+  "bypassLan": true,
+  "proxies": [
+    {
+      "id": "ChatGPTDesktop",
+      "enabled": true,
+      "appNames": [
+        "C:\\Program Files\\WindowsApps\\OpenAI.Codex_*__2p2nqsd0c76g0\\app\\**",
+        "C:\\Program Files\\WindowsApps\\OpenAI.ChatGPT-Desktop_*__2p2nqsd0c76g0\\**",
+        "C:\\Program Files\\WindowsApps\\OpenAI.CodexPrimaryRuntime.*__3k8sg7r9htsxt\\dependencies\\**"
+      ],
+      "includeChildren": false,
+      "socks5ProxyEndpoint": "127.0.0.1:31105",
+      "socks5Transport": "TCP",
+      "supportedProtocols": [
+        "TCP",
+        "UDP"
+      ],
+      "supportedAddressFamilies": [
+        "IPv4",
+        "IPv6"
+      ]
+    }
+  ],
+  "excludes": []
+}

@@ -1,0 +1,18 @@
+ChatGPT 应用分流 v8.0.1 · 第三方组件
+
+安装程序按需获取各项目的原版文件，校验 SHA-256 后再使用。驱动与微软运行库还会验证 Windows 签名。组件各自适用其授权条款。ndisapi 接口库的 MIT 许可不包含驱动的分发授权。
+
+mihomo 1.19.35 · GPL-3.0
+https://github.com/MetaCubeX/mihomo/tree/v1.19.35
+https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.35
+
+ProxiFyre 2.10.1 · AGPL-3.0
+https://github.com/wiresock/proxifyre/tree/v2.10.1
+https://github.com/wiresock/proxifyre/releases/tag/v2.10.1
+
+Windows Packet Filter 3.6.2.1
+https://github.com/wiresock/ndisapi/tree/v3.6.2
+https://github.com/wiresock/ndisapi/releases/tag/v3.6.2
+
+Microsoft Visual C++ 运行库 14.44.35211 x64，按需安装
+https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist
