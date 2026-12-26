@@ -50,6 +50,9 @@ class Integration {
      Preferences.AutoRun=false;
    }
    var ui=Make();
+   Check(Preferences.Load().CheckUpdates && Preferences.Load().ResetAlerts,"default hourly checks");
+   Toggle(ui,"ResetAlerts");Toggle(ui,"CheckUpdates");
+   Check(!Preferences.Load().CheckUpdates && !Preferences.Load().ResetAlerts,"disable automatic checks");
    Check(ui.window.FindName("Remote")==null && ui.window.FindName("RemoteLabel")==null &&
      typeof(Launcher).Assembly.GetType("RemoteRelay")==null && typeof(Launcher).Assembly.GetType("HostMap")==null,"no domain relay");
    Check(((TextBox)ui.window.FindName("PortBox")).Text=="","fresh setup has no preset port");
@@ -77,6 +80,8 @@ class Integration {
    tray.ContextMenuStrip.Items[7].PerformClick();Pump(100);
    Check(!tray.Visible,"exit from tray");
    ui=Make();ui.Guard();ui.Login();
+   Check(((CheckBox)ui.window.FindName("ResetAlerts")).IsChecked==false &&
+         ((CheckBox)ui.window.FindName("CheckUpdates")).IsChecked==false,"restart keeps preferences");
    Check(!ui.window.IsVisible,"silent login");
    var start=(Button)ui.window.FindName("Launch");
    var stop=(Button)ui.window.FindName("Stop");

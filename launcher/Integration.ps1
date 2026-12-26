@@ -31,7 +31,7 @@ if((Get-FileHash -LiteralPath $file).Hash -ne 'C9FD94DDD922BBF0151D046F3B3DB4F4B
 Rename-Item -LiteralPath $file -NewName ChatGPT-Route-Core.exe
 & "$fw\csc.exe" /nologo /r:System.Windows.Forms.dll /target:winexe /out:LauncherTestChild.exe Child2.cs
 if($LASTEXITCODE){throw 'child build'}
-& "$fw\csc.exe" /nologo /codepage:65001 /define:SIMULATION /r:System.Web.Extensions.dll /r:System.ServiceProcess.dll /resource:app-config.json,app-config.json /main:Integration /out:Integration.exe /win32icon:route.ico /resource:Window.xaml,Window.xaml "/lib:$fw\WPF" /r:WindowsBase.dll /r:PresentationCore.dll /r:PresentationFramework.dll /r:System.Xaml.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Management.dll Integration2.cs ManagedProxy.cs SimRoute.cs Launcher.cs SingleClient.cs SimClients.cs SimulationSettings.cs Probe.cs SimulationPreferences.cs
+& "$fw\csc.exe" /nologo /codepage:65001 /define:SIMULATION /r:System.Web.Extensions.dll /r:System.ServiceProcess.dll /resource:app-config.json,app-config.json /main:Integration /out:Integration.exe /win32icon:route.ico /resource:Window.xaml,Window.xaml "/lib:$fw\WPF" /r:WindowsBase.dll /r:PresentationCore.dll /r:PresentationFramework.dll /r:System.Xaml.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Management.dll Integration2.cs ManagedProxy.cs SimRoute.cs Launcher.cs Background.cs Online.cs Tibo.cs Upgrade.cs Release.cs SingleClient.cs SimClients.cs SimulationSettings.cs Probe.cs SimulationPreferences.cs
 if($LASTEXITCODE){throw 'test build'}
 try { .\Integration.exe; if($LASTEXITCODE){throw 'Integration test failed'} }
 finally { Set-Content -LiteralPath "$tag\test.stop" -Value stop; [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKey($key,$false) }

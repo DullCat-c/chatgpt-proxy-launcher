@@ -23,7 +23,7 @@ internal static class Home {
     static readonly string Dir=Route.Folder;
 
     static readonly string Helper=Route.Helper;
-    internal static readonly string Launcher=Path.Combine(Settings.Folder,"ChatGPT代理启动器-v8.exe");
+    internal static readonly string Launcher=Upgrade.Target;
     const string Run=@"Software\Microsoft\Windows\CurrentVersion\Run";
     const string Chat="ChatGPTProxyLauncher",RouteKey="ChatGPTDesktopRoute",Service="ProxiFyreService";
     internal static bool Admin {get{return new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);}}
@@ -83,21 +83,36 @@ internal static class Home {
         if(!File.Exists(path)||new FileInfo(path).Length>=500000)return false;
         var data=File.ReadAllBytes(path);
         if(data.SequenceEqual(Bytes(resource)))return true;
-        // Reuse the exact original v8 build when it is already installed.
+        // Recognize the private v8 and the public v8.0.1 installer payloads.
         using(var hash=SHA256.Create()){
             var digest=BitConverter.ToString(hash.ComputeHash(data)).Replace("-","");
             return (resource=="Launcher.exe"&&digest=="AFE6FB19A1E23E018186EAE0A97B32B0D5D77ED3BC08591020257F766DA1D5E8")
                 || (resource=="Helper.exe"&&digest=="6762F619AABDCAB18A99B6120225294E227731C099660B023D86B432CB452396")
+                || (resource=="Launcher.exe"&&digest=="E9C35C6B54D6D73AEEBC0225E5E5CC227891ABBB5C5EF0F9DBC90C843DBB28EB")
+                || (resource=="Helper.exe"&&digest=="DBABBA0CFF266ADFDB6374715948445FFDEE028D92434D64041B94C46558480F")
+                || (resource=="NOTICE.txt"&&digest=="6E9DAE1C26F1A06D31A6B7734D5F53D9B08E47ACE6BEEF96F9AC282C0EE89A47")
                 || (resource=="NOTICE.txt"&&digest=="90D59DBE295CE98455A99AA0BAFF97E78ACCBC2A87D2BAC5F3A390443D2ABDE3");
         }
     }
     static void CheckFile(string path,string resource){
         if(File.Exists(path)&&!Ours(path,resource))throw new IOException("已有不同文件，未覆盖。\n"+path);
     }
-    static void Extract(string path,string resource) {
+    internal static void Extract(string path,string resource) {
         CheckFile(path,resource);
         if(!File.Exists(path))using(var f=new FileStream(path,FileMode.CreateNew,FileAccess.Write)){
             var bytes=Bytes(resource);f.Write(bytes,0,bytes.Length);
+        }else if(resource=="Launcher.exe"||resource=="NOTICE.txt"){
+            var bytes=Bytes(resource);
+            var previous=File.ReadAllBytes(path);
+            if(previous.SequenceEqual(bytes))return;
+            if(resource=="Launcher.exe"){
+                Mutex existing;
+                if(String.Equals(path,Launcher,StringComparison.OrdinalIgnoreCase)&&Mutex.TryOpenExisting(Upgrade.Gate,out existing)){
+                    existing.Dispose();
+                    throw new IOException("请先右键托盘图标，选择“退出启动器”再重试。无需关闭 GPT。");
+                }
+            }
+            Upgrade.Replace(path,bytes,Upgrade.Digest(previous),delegate{});
         }
     }
     internal static void CheckPort(bool busy,bool own){

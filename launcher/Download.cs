@@ -51,7 +51,7 @@ internal sealed partial class Artifact {
                     req.Proxy=new WebProxy(proxy);
                 req.AllowAutoRedirect=false;
                 req.Timeout=45000;req.ReadWriteTimeout=45000;
-                req.UserAgent="ChatGPT-Proxy-Launcher/8.0.1";
+                req.UserAgent="ChatGPT-Proxy-Launcher/"+Upgrade.VersionText;
                 using(var res=(HttpWebResponse)req.GetResponse()){
                     int status=(int)res.StatusCode;
                     if(status==301||status==302||status==303||status==307||status==308){

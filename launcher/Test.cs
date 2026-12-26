@@ -56,6 +56,25 @@ class HomeTests {
             Require(!System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceNames().Any(n=>n=="core.zip"||n.EndsWith(".msi")||n=="VC_redist.x64.exe"),"thin distribution");
             Require(!Route.Profile(null).Contains("DIRECT"),"no direct fallback when unset");
             var dir=Directory.CreateDirectory("offline-check-"+Guid.NewGuid().ToString("N")).FullName;
+            string previousSetup=Path.Combine("assets","v8.0.1.exe");
+            if(File.Exists(previousSetup)){
+                var old=File.ReadAllBytes(previousSetup);
+                Require(Upgrade.Digest(old)=="2D1210B1830ED6272D22AF6B68D01436E9D4B12AE6DF0ACA975CA6F6EEFD2C46","pinned public v8.0.1");
+                var archive=System.Reflection.Assembly.ReflectionOnlyLoad(old);
+                var target=Path.Combine(dir,"ChatGPT代理启动器-v8.exe");
+                byte[] installed;
+                using(var s=archive.GetManifestResourceStream("Launcher.exe"))
+                using(var data=new MemoryStream()){s.CopyTo(data);installed=data.ToArray();}
+                File.WriteAllBytes(target,installed);
+                var payload=Home.Bytes("Launcher.exe");
+                Home.Extract(target,"Launcher.exe");
+                Require(payload.SequenceEqual(File.ReadAllBytes(target)),"manual upgrade from public v8.0.1");
+                File.WriteAllBytes(target,installed);
+                int restarts=0;
+                Upgrade.ApplyTo(target,"Test-"+Guid.NewGuid().ToString("N"),Upgrade.Digest(installed),payload,()=>restarts++);
+                Require(restarts==1&&payload.SequenceEqual(File.ReadAllBytes(target)),"isolated update and restart callback");
+                File.Delete(target);
+            }
             var core=Path.Combine(dir,"ChatGPT-Route-Core.exe");Home.ExtractCore(core);
             foreach(var part in new[]{Artifact.Filter,Artifact.Engine,Artifact.Runtime}){
                 part.ExtractChecked(dir);
@@ -85,7 +104,7 @@ class HomeTests {
             ((Button)win.FindName("Stop")).IsEnabled=false;
             ((Button)win.FindName("Manage")).Content="重启服务";
             ((Border)win.FindName("Warning")).Visibility=Visibility.Collapsed;
-            foreach(var id in new[]{"MinTray","CloseTray","AutoRun"})((CheckBox)win.FindName(id)).IsChecked=true;
+            foreach(var id in new[]{"MinTray","CloseTray","AutoRun","ResetAlerts","CheckUpdates"})((CheckBox)win.FindName(id)).IsChecked=true;
             foreach(var id in new[]{"ServiceDot","Dot"})((System.Windows.Shapes.Ellipse)win.FindName(id)).Fill=Brushes.Teal;
             Render(win,"launcher.png",488);
             if(!Home.Admin && Environment.GetEnvironmentVariable("CHECK_INSTALLED_V8")=="1"){Home.Preflight();Console.WriteLine("PASS local read-only preflight");}

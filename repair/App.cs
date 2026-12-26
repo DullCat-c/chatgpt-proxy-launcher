@@ -10,7 +10,7 @@ using System.Security.Principal;
 
 [assembly: AssemblyTitle("ChatGPT 分流修复 v8")]
 [assembly: AssemblyDescription("检查本机转发，支持从 v7 切换到已安装的 v8。")]
-[assembly: AssemblyVersion("8.0.1.0")]
+[assembly: AssemblyVersion("8.1.0.0")]
 
 class RepairApp {
     public readonly Window Window;

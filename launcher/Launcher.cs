@@ -13,9 +13,9 @@ using Forms=System.Windows.Forms;
 
 [assembly: AssemblyTitle("ChatGPT 代理启动器")]
 [assembly: AssemblyDescription("为 ChatGPT 单独设置代理")]
-[assembly: AssemblyVersion("8.0.0.0")]
+[assembly: AssemblyVersion(Upgrade.AssemblyNumber)]
 
-internal class Launcher {
+internal partial class Launcher {
     internal readonly Window window;
     readonly TextBox host,port;
     readonly RadioButton http,https,socks;
@@ -87,7 +87,7 @@ internal class Launcher {
             if(!quitting && closeTray.IsChecked==true && tray!=null){e.Cancel=true;window.Hide();}
         };
         window.Closed+=(o,e)=>Cleanup();
-        Idle();Refresh();LoadOptions();timer.Start();
+        BindWatches();Idle();Refresh();LoadOptions();timer.Start();
     }
     internal void Guard(){guard.Start();}
     void ShowService(){
@@ -128,6 +128,7 @@ internal class Launcher {
         autoRun.IsChecked=registered;
         autoChat.IsEnabled=registered;
         autoChat.IsChecked=registered && p.AutoChat;
+        alerts.IsChecked=p.ResetAlerts;updates.IsChecked=p.CheckUpdates;
     }
     void ToggleStartup(){
         try{
@@ -145,6 +146,7 @@ internal class Launcher {
                 if(current==null || !Store(current)){autoChat.IsChecked=false;return;}
             }
             new Preferences {MinTray=minTray.IsChecked==true,CloseTray=closeTray.IsChecked==true,
+                ResetAlerts=alerts.IsChecked==true,CheckUpdates=updates.IsChecked==true,
                 AutoChat=registered && autoChat.IsChecked==true}.Save();
             Say(changed==autoRun?(registered?"开机后将在托盘运行。":"已关闭开机自启。"):
                 changed==autoChat && autoChat.IsChecked==true?"开机后将用已保存的代理启动 ChatGPT。":"设置已保存。",1);
@@ -209,7 +211,7 @@ internal class Launcher {
         quitting=true;window.Close();
     }
     internal void Cleanup(){
-        quitting=true;timer.Stop();guard.Stop();
+        quitting=true;timer.Stop();watches.Stop();guard.Stop();
         if(boot!=null)boot.Cancel();
         if(tray!=null){tray.Visible=false;tray.Dispose();tray=null;}
         if(menu!=null){menu.Dispose();menu=null;}
@@ -380,7 +382,7 @@ internal class Launcher {
         }
         bool first;
         bool login=Array.IndexOf(args,"--startup")>=0;
-        using(var mutex=new Mutex(true,@"Local\ChatGPTProxyLauncher_v8_4501c16d",out first))
+        using(var mutex=new Mutex(true,Upgrade.Gate,out first))
         using(var wake=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\ChatGPTProxyShow_v8_4501c16d")) {
             if(!first){if(!login)wake.Set();return;}
             try{
@@ -399,6 +401,7 @@ internal class Launcher {
                     catch{ui.Cleanup();ui.quitting=false;ui.timer.Start();ui.Show();ui.Say("托盘不可用，请重启启动器。",-1);return;}
                     ui.Guard();
                     try{if(!Route.Ready(Settings.Saved())) Route.Start();}catch{ui.Say("无法启动本机转发，请检查安装。",-1);}
+                    ui.StartWatches();
                     if(login)ui.Login();else if(Array.IndexOf(args,"--tray")<0)ui.Show();
                 };
                 try{app.Run();}finally{listener.Unregister(null);}

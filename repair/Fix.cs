@@ -143,7 +143,9 @@ internal static class Fix {
     }
     static Result InspectCore(){
         var service=ManagedProxy.Read();
-        if((!Valid(Route.Helper,Hash8)&&!Valid(Route.Helper,ReleaseHashes.Helper))||!Valid(Route.Core,CoreHash)||!Installed())
+        if((!Valid(Route.Helper,Hash8)&&!Valid(Route.Helper,ReleaseHashes.Helper)
+          &&!Valid(Route.Helper,"DBABBA0CFF266ADFDB6374715948445FFDEE028D92434D64041B94C46558480F"))
+          ||!Valid(Route.Core,CoreHash)||!Installed())
             return Report(service,Mode.Blocked,"未找到完整的 v8 安装","请使用安装 v8 时的 Windows 账户运行。若组件或启动项缺失，请重新运行 v8 安装程序。");
         if(!service.Online)
             return Report(service,Mode.Blocked,"分流服务未就绪",service.Policy==Policy.Foreign?

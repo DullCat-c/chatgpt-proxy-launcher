@@ -33,4 +33,6 @@ active.txt
 desktop.yaml
 window.ini
 test-child.txt
+last-reset.txt
+last-update.txt
 .env*

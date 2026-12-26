@@ -9,6 +9,7 @@ internal sealed class Preferences {
     static readonly string FileName=Path.Combine(Settings.Folder,"window.ini");
     static readonly string Command="\""+Assembly.GetExecutingAssembly().Location+"\" --startup";
     public bool MinTray=true,CloseTray=true,AutoChat=false;
+    public bool ResetAlerts=true,CheckUpdates=true;
 
     // Only migrate an existing registration in the same directory.
     public static void Upgrade(){
@@ -46,11 +47,14 @@ internal sealed class Preferences {
             if(line=="min=0") p.MinTray=false;
             if(line=="close=0")p.CloseTray=false;
             if(line=="chat=1")p.AutoChat=true;
+            if(line=="alerts=0")p.ResetAlerts=false;
+            if(line=="updates=0")p.CheckUpdates=false;
         }
         return p;
     }
     public void Save(){
         Directory.CreateDirectory(Settings.Folder);
-        File.WriteAllLines(FileName,new[]{"min="+(MinTray?"1":"0"),"close="+(CloseTray?"1":"0"),"chat="+(AutoChat?"1":"0")});
+        Settings.WriteAtomic(FileName,String.Join(Environment.NewLine,new[]{"min="+(MinTray?"1":"0"),"close="+(CloseTray?"1":"0"),"chat="+(AutoChat?"1":"0"),
+            "alerts="+(ResetAlerts?"1":"0"),"updates="+(CheckUpdates?"1":"0")}));
     }
 }

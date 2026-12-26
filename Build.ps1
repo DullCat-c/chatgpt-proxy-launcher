@@ -11,6 +11,7 @@ try{
         try{
             .\Get-Dependencies.ps1
             .\Test-Requirements.ps1
+            .\Test-News.ps1
             .\Build.ps1 -Test -OutFile Test.exe
             .\Test.exe
             if($LASTEXITCODE){throw 'Installer verification failed'}

@@ -9,8 +9,8 @@ using System.Windows.Controls;
 using System.Reflection;
 
 [assembly: AssemblyTitle("ChatGPT 应用分流安装程序")]
-[assembly: AssemblyDescription("v8.0.1 · ChatGPT 桌面端应用分流")]
-[assembly: AssemblyVersion("8.0.1.0")]
+[assembly: AssemblyDescription("v"+Upgrade.VersionText+" · ChatGPT 桌面端应用分流")]
+[assembly: AssemblyVersion(Upgrade.AssemblyNumber)]
 internal sealed class SetupWindow{
     internal readonly Window window;
     readonly Button action,cancel;
@@ -62,6 +62,11 @@ internal sealed class SetupWindow{
 
         try{
             if(args.Length==1 && args[0]=="--system")return Home.SystemInstall();
+            if(args.Length==2 && args[0]=="--apply-launcher"){
+                if(Home.Admin)throw new InvalidOperationException("更新启动器无需管理员权限。");
+                Upgrade.Apply(args[1],Home.Bytes("Launcher.exe"),Home.Open);
+                return 0;
+            }
             bool first;
             using(var gate=new Mutex(true,@"Local\ChatGPTDesktopHomeSetup_e1986b16",out first)){
                 if(!first){MessageBox.Show("安装程序已打开。","ChatGPT 应用分流");return 0;}
