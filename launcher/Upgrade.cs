@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 using System.Threading;
 
 internal static class Upgrade {
-    internal const string VersionText="8.2.0";
+    internal const string VersionText="8.2.1";
     internal const string AssemblyNumber=VersionText+".0";
     internal const string Gate=@"Local\ChatGPTProxyLauncher_v8_4501c16d";
     internal static readonly string Target=Path.Combine(Settings.Folder,"ChatGPT代理启动器-v8.exe");

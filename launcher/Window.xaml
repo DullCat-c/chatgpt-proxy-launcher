@@ -1,5 +1,5 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="ChatGPT 代理启动器 v8.2.0" Width="504" SizeToContent="Height" WindowStartupLocation="CenterScreen"
+ Title="ChatGPT 代理启动器 v8.2.1" Width="504" SizeToContent="Height" WindowStartupLocation="CenterScreen"
  ResizeMode="CanMinimize" Background="#F8FAFC" FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="#162C35"
  UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
  <Window.Resources>

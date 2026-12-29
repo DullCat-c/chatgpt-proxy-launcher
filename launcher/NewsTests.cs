@@ -89,6 +89,25 @@ internal static class NewsTests {
         Reject(()=>Read(stable.Replace("github.com","example.org")),"foreign download");
         Reject(()=>Read(stable.Replace(Hash,"")),"missing digest");
         Reject(()=>Read(stable).Verify(new byte[245248]),"bad setup hash");
+        Check(Release.Limited(403)&&Release.Limited(429)&&!Release.Limited(500),"only fall back on API access limits");
+        const string publicBase="https://github.com/DullCat-c/chatgpt-proxy-launcher/releases/download/";
+        var manifestUrl=publicBase+"v8.2.1/SHA256SUMS.txt";
+        string resolved=Release.ManifestTag(new Uri(manifestUrl));
+        var current=new Version(8,2,0);
+        var bundle=new byte[2048];
+        string manifest=Upgrade.Digest(bundle)+"  "+ReleaseInfoName+"\r\n"+Hash+"  tools.zip\r\n";
+        var fallback=Release.ParseManifest(resolved,manifest,current);
+        Check(fallback.Tag=="v8.2.1","pin official stable release from manifest redirect");
+        fallback.Verify(bundle);
+        bundle[0]++;
+        Reject(()=>fallback.Verify(bundle),"reject modified fallback download");
+        foreach(string invalid in new[]{manifestUrl.Replace("DullCat-c","other"),manifestUrl+"?other",
+            manifestUrl.Replace("v8.2.1","v8.2.1-rc"),manifestUrl.Replace("https:","http:")})
+            Reject(()=>Release.ManifestTag(new Uri(invalid)),"reject unexpected redirect");
+        Reject(()=>Release.ParseManifest(null,manifest,current),"reject direct manifest without tag");
+        Reject(()=>Release.ParseManifest(resolved,manifest+manifest,current),"reject duplicate checksums");
+        Reject(()=>Release.ParseManifest(resolved,Hash+"  other.exe",current),"reject missing setup");
+        Check(Release.ParseManifest("v8.2.0",manifest,current)==null,"no reinstall via fallback");
         Check(!Online.Allowed(new Uri("http://github.com/"))&&!Online.Allowed(new Uri("https://github.com.evil.invalid/")),"HTTPS and host allowlist");
         var target=Path.Combine(folder,"test.exe");
         File.WriteAllText(target,"old");
@@ -107,11 +126,14 @@ internal static class NewsTests {
             if(args.Contains("--online")){
                 var notice=TiboNotice.Fetch();
                 Console.WriteLine("PASS public Tibo feed "+(notice==null?"no active forecast":notice.Url));
-                var json=Online.Json(Release.Api);
-                var current=Release.Parse(json,new Version(0,0,0));
+                var current=Release.Latest(new Version(0,0,0));
                 Check(current!=null,"live GitHub latest");
                 var data=current.Download();
                 Console.WriteLine("PASS "+current.Tag+" release asset digest "+data.Length);
+                var fallback=Release.FromGitHubRelease(new Version(0,0,0));
+                Check(fallback!=null&&current.Tag==fallback.Tag,"GitHub release manifest version");
+                fallback.Verify(data);
+                Console.WriteLine("PASS GitHub release manifest digest");
             }
             return 0;
         }catch(Exception e){Console.Error.WriteLine(e);return 1;}

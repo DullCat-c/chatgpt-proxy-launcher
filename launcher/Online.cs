@@ -13,7 +13,7 @@ internal static class Online {
              uri.Host=="github.com"||uri.Host=="release-assets.githubusercontent.com"||
              uri.Host=="objects.githubusercontent.com");
     }
-    internal static byte[] Bytes(string url,int limit){
+    internal static byte[] Bytes(string url,int limit,Action<Uri> firstRedirect=null){
         var uri=new Uri(url);
         var settings=Settings.Saved();
         if(settings!=null&&!Route.Ready(settings))throw new IOException("本机转发未就绪");
@@ -34,6 +34,7 @@ internal static class Online {
                     if(!Uri.TryCreate(uri,response.Headers["Location"],out next)||
                        (uri.Host=="codex-reset.com")!=(next.Host=="codex-reset.com"))
                         throw new IOException("无效的跳转");
+                    if(i==0&&firstRedirect!=null)firstRedirect(next);
                     uri=next;continue;
                 }
                 if(code!=200||response.ContentLength>limit)throw new IOException("响应大小异常");
@@ -45,6 +46,8 @@ internal static class Online {
                             throw new IOException("传输超出限制");
                         output.Write(buffer,0,read);
                     }
+                    if(response.ContentLength>=0&&output.Length!=response.ContentLength)
+                        throw new IOException("响应不完整");
                     return output.ToArray();
                 }
             }

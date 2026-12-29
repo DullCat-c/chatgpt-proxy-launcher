@@ -56,12 +56,14 @@ class HomeTests {
             Require(!System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceNames().Any(n=>n=="core.zip"||n.EndsWith(".msi")||n=="VC_redist.x64.exe"),"thin distribution");
             Require(!Route.Profile(null).Contains("DIRECT"),"no direct fallback when unset");
             var dir=Directory.CreateDirectory("offline-check-"+Guid.NewGuid().ToString("N")).FullName;
-            foreach(string version in new[]{"v8.0.1","v8.1.0"}){
+            var latestTest=File.Exists(Path.Combine("assets","v8.2.0.exe"))?"v8.2.0":"v8.1.0";
+            foreach(string version in new[]{"v8.0.1","v8.1.0","v8.2.0"}){
                 string previousSetup=Path.Combine("assets",version+".exe");
                 if(!File.Exists(previousSetup))continue;
                 var old=File.ReadAllBytes(previousSetup);
                 string expected=version=="v8.0.1"?"2D1210B1830ED6272D22AF6B68D01436E9D4B12AE6DF0ACA975CA6F6EEFD2C46":
-                    "7725C4A9C6E93F4E397676ECC72935250BBD0C76673B1AE32FB56002CADD9158";
+                    version=="v8.1.0"?"7725C4A9C6E93F4E397676ECC72935250BBD0C76673B1AE32FB56002CADD9158":
+                    "D836EE232ACDB30378E5EA6BADA41AAC22D3D7F707D1CFDD14D359FCDCA837CE";
                 Require(Upgrade.Digest(old)==expected,"pinned public "+version);
                 var archive=System.Reflection.Assembly.ReflectionOnlyLoad(old);
                 var target=Path.Combine(dir,"ChatGPT代理启动器-v8.exe");
@@ -72,8 +74,8 @@ class HomeTests {
                 var payload=Home.Bytes("Launcher.exe");
                 Home.Extract(target,"Launcher.exe");
                 Require(payload.SequenceEqual(File.ReadAllBytes(target)),"manual upgrade from public "+version);
-                // v8.1.0 was the first release with an in-app updater.
-                if(version=="v8.0.1"){File.Delete(target);continue;}
+                // Load the new payload once. Use the latest available self-updating release.
+                if(version!=latestTest){File.Delete(target);continue;}
                 File.WriteAllBytes(target,installed);
                 int restarts=0;
                 string gate="Test-"+Guid.NewGuid().ToString("N");
