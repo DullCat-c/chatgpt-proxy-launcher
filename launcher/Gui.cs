@@ -62,9 +62,11 @@ internal sealed class SetupWindow{
 
         try{
             if(args.Length==1 && args[0]=="--system")return Home.SystemInstall();
-            if(args.Length==2 && args[0]=="--apply-launcher"){
+            if(args.Length>0 && args[0]=="--apply-launcher"){
+                if(args.Length!=2 && !(args.Length==3 && args[2]=="--tray"))
+                    throw new InvalidOperationException("更新参数无效。");
                 if(Home.Admin)throw new InvalidOperationException("更新启动器无需管理员权限。");
-                Upgrade.Apply(args[1],Home.Bytes("Launcher.exe"),Home.Open);
+                Upgrade.Apply(args[1],Home.Bytes("Launcher.exe"),()=>Home.Open(args.Length==3));
                 return 0;
             }
             bool first;

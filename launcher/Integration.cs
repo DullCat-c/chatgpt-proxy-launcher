@@ -22,6 +22,51 @@ class Integration {
  static Launcher Make(){
    var ui=new Launcher();ui.window.ShowActivated=false;ui.window.Opacity=0;ui.window.ShowInTaskbar=false;ui.CreateTray();return ui;
  }
+ static void TestWatches(){
+   int alerts=0,versions=0,downloads=0,restarts=0;
+   bool tray=false;
+   Func<Launcher> create=()=>{
+     var ui=Make();
+     ui.readForecast=()=>{Interlocked.Increment(ref alerts);return null;};
+     ui.readVersion=()=>{Interlocked.Increment(ref versions);return new Release{Tag="v99.0.0"};};
+     ui.downloadUpdate=r=>{Interlocked.Increment(ref downloads);return "test package";};
+     ui.applyUpdate=(r,path,hidden)=>{if(path=="test package"&&r.Tag=="v99.0.0")restarts++;tray=hidden;};
+     return ui;
+   };
+   var startup=create();
+   startup.StartWatches();Pump(500);
+   Check(alerts==1&&versions==1&&downloads==1&&restarts==1&&tray,"immediate login checks and unattended tray update");
+   var editing=create();
+   editing.window.Show();
+   var port=(TextBox)editing.window.FindName("PortBox");
+   port.Text="1234";
+   editing.StartWatches();Pump(500);
+   Check(downloads==2&&restarts==1&&port.Text=="1234","unsaved proxy defers update");
+   port.Text="";
+   Pump(5200);
+   Check(restarts==2&&!tray&&downloads==2&&alerts==2,"apply once after edits cleared, keep visible window");
+   var manual=create();
+   Toggle(manual,"CheckUpdates");
+   Toggle(manual,"ResetAlerts");
+   manual.StartWatches();Pump(200);
+   Check(alerts==2&&versions==2,"disabled checks stay off at login");
+   var button=(Button)manual.window.FindName("Update");
+   button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump(500);
+   Check(versions==3&&downloads==2&&restarts==2,"manual check respects opt out");
+   button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));Pump(500);
+   Check(downloads==3&&restarts==3,"explicit manual install when opted out");
+   new Preferences().Save();
+   var cancel=create();
+   using(var finish=new ManualResetEvent(false)){
+     cancel.downloadUpdate=r=>{Interlocked.Increment(ref downloads);finish.WaitOne(3000);return "test package";};
+     cancel.StartWatches();Pump(400);
+     Toggle(cancel,"CheckUpdates");
+     finish.Set();Pump(500);
+     Check(downloads==4&&restarts==3,"disable during download prevents automatic install");
+   }
+   cancel.Quit();
+   new Preferences().Save();
+ }
  [STAThread] static int Main(string[] args){
   try{
    var app=new Application();app.ShutdownMode=ShutdownMode.OnExplicitShutdown;
@@ -49,8 +94,9 @@ class Integration {
      Check(Preferences.AutoRun,"migrate v5 startup");
      Preferences.AutoRun=false;
    }
+   TestWatches();
    var ui=Make();
-   Check(Preferences.Load().CheckUpdates && Preferences.Load().ResetAlerts,"default hourly checks");
+   Check(Preferences.Load().CheckUpdates && Preferences.Load().ResetAlerts,"default automatic checks");
    Toggle(ui,"ResetAlerts");Toggle(ui,"CheckUpdates");
    Check(!Preferences.Load().CheckUpdates && !Preferences.Load().ResetAlerts,"disable automatic checks");
    Check(ui.window.FindName("Remote")==null && ui.window.FindName("RemoteLabel")==null &&

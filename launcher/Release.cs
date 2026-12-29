@@ -51,13 +51,17 @@ internal sealed class Release {
             return path;
         }catch{File.Delete(path);throw;}
     }
-    internal void Start(string path){
+    internal void Start(string path,bool tray){
         if(!String.Equals(Assembly.GetExecutingAssembly().Location,Upgrade.Target,StringComparison.OrdinalIgnoreCase))
             throw new IOException("请用已安装的启动器更新。");
+        using(var identity=System.Security.Principal.WindowsIdentity.GetCurrent()){
+            if(new System.Security.Principal.WindowsPrincipal(identity).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))
+                throw new IOException("请以普通用户身份运行启动器。");
+        }
         var actual=Upgrade.Digest(File.ReadAllBytes(Upgrade.Target));
         using(var file=File.OpenRead(path)){
             Verify(File.ReadAllBytes(path));
-            using(var proc=Process.Start(new ProcessStartInfo(path,"--apply-launcher "+actual){
+            using(var proc=Process.Start(new ProcessStartInfo(path,"--apply-launcher "+actual+(tray?" --tray":"")){
                 UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(path)
             })){
                 if(proc==null)throw new IOException("无法启动更新程序。");

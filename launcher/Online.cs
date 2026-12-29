@@ -64,14 +64,23 @@ internal static class Online {
     }
 }
 internal sealed class CheckSchedule {
+    readonly TimeSpan interval;
+    static readonly int[] RetrySeconds={5,15,60,300,900};
     DateTimeOffset next;
-    bool active;
+    int failures;
+    internal bool Active{get;private set;}
+    internal CheckSchedule(TimeSpan interval){this.interval=interval;}
     internal bool Begin(DateTimeOffset now,bool manual=false){
-        if(active||(!manual&&now<next))return false;
-        active=true;next=now.AddHours(1);return true;
+        if(Active||(!manual&&now<next))return false;
+        Active=true;next=now+interval;return true;
     }
-    internal void End(){active=false;}
-    internal void RetryWhenReady(){next=DateTimeOffset.UtcNow.AddSeconds(45);}
+    internal void End(bool success,DateTimeOffset now){
+        Active=false;
+        if(success){failures=0;return;}
+        // Network, proxy and local relay can all come up after Windows sign-in.
+        next=now.AddSeconds(Math.Min(interval.TotalSeconds,RetrySeconds[failures]));
+        if(failures<RetrySeconds.Length-1)failures++;
+    }
 }
 internal static class NotificationState {
     internal static void Once(string path,string key,Action send){

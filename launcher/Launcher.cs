@@ -401,8 +401,8 @@ internal partial class Launcher {
                     catch{ui.Cleanup();ui.quitting=false;ui.timer.Start();ui.Show();ui.Say("托盘不可用，请重启启动器。",-1);return;}
                     ui.Guard();
                     try{if(!Route.Ready(Settings.Saved())) Route.Start();}catch{ui.Say("无法启动本机转发，请检查安装。",-1);}
-                    ui.StartWatches();
                     if(login)ui.Login();else if(Array.IndexOf(args,"--tray")<0)ui.Show();
+                    ui.StartWatches();
                 };
                 try{app.Run();}finally{listener.Unregister(null);}
             }

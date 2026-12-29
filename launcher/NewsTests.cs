@@ -63,10 +63,25 @@ internal static class NewsTests {
         Check(calls==1&&File.ReadAllText(f)==Id,"persistent deduplication");
         NotificationState.Once(f,"new",deliver);
         Check(calls==2,"new notice allowed");
-        var schedule=new CheckSchedule();
+        var schedule=new CheckSchedule(TimeSpan.FromHours(1));
         Check(schedule.Begin(Now)&&!schedule.Begin(Now.AddHours(2)),"no overlapping polls");
-        schedule.End();
+        schedule.End(true,Now);
         Check(!schedule.Begin(Now.AddMinutes(59))&&schedule.Begin(Now.AddHours(1)),"hourly poll");
+        var feed=new CheckSchedule(TimeSpan.FromMinutes(5));
+        Check(feed.Begin(Now),"immediate check on startup");
+        var clock=Now;
+        foreach(var seconds in new[]{5,15,60,300,300}){
+            feed.End(false,clock);
+            clock=clock.AddSeconds(seconds);
+            Check(!feed.Begin(clock.AddSeconds(-1))&&feed.Begin(clock),"offline retry after "+seconds+"s");
+        }
+        feed.End(true,clock);
+        Check(!feed.Begin(clock.AddSeconds(299))&&feed.Begin(clock.AddMinutes(5)),"five minute poll after recovery");
+        clock=clock.AddMinutes(5);
+        feed.End(false,clock);
+        Check(feed.Begin(clock.AddSeconds(5)),"success resets retry delay");
+        feed.End(true,clock);
+        Check(feed.Begin(clock.AddSeconds(6),true)&&!feed.Begin(clock.AddSeconds(6),true),"manual check skips interval but never overlaps");
         var stable=ReleaseInfo();
         Check(Read(stable).Tag=="v8.2.0","new release");
         Check(Read(stable.Replace("8.2.0","8.1.0"))==null&&Read(stable.Replace("8.2.0","8.0.1"))==null,"no equal or older release");

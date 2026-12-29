@@ -1,5 +1,5 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="ChatGPT 代理启动器 v8.1.0" Width="504" SizeToContent="Height" WindowStartupLocation="CenterScreen"
+ Title="ChatGPT 代理启动器 v8.2.0" Width="504" SizeToContent="Height" WindowStartupLocation="CenterScreen"
  ResizeMode="CanMinimize" Background="#F8FAFC" FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="#162C35"
  UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
  <Window.Resources>
@@ -116,8 +116,8 @@
     <CheckBox Name="AutoChat" Grid.Column="1" Content="代理就绪后开启 GPT" ToolTip="仅在登录后等待代理就绪，再开启 GPT"/>
     <CheckBox Name="MinTray" Grid.Row="1" Content="最小化到托盘"/>
     <CheckBox Name="CloseTray" Grid.Column="1" Grid.Row="1" Content="关闭时移到托盘" ToolTip="右键托盘图标可退出启动器"/>
-    <CheckBox Name="ResetAlerts" Grid.Row="2" Content="Tibo 重置提醒" ToolTip="启动器运行时，每小时检查 Codex 额度重置预告。来源为 codex-reset.com。"/>
-    <CheckBox Name="CheckUpdates" Grid.Row="2" Grid.Column="1" Content="自动检查更新" ToolTip="每小时检查 GitHub 正式版，确认后再下载并重启启动器。"/>
+    <CheckBox Name="ResetAlerts" Grid.Row="2" Content="Tibo 重置提醒" ToolTip="启动时立即检查，之后每 5 分钟检查一次。来源为 codex-reset.com。"/>
+    <CheckBox Name="CheckUpdates" Grid.Row="2" Grid.Column="1" Content="自动更新启动器" ToolTip="启动时和每小时检查 GitHub 正式版。校验后自动安装，只重启启动器。"/>
     <Button Name="Forecast" Grid.Row="3" Height="28" Margin="0,1,6,0" FontSize="12" Content="检查预告" Foreground="#006D5C" ToolTip="查看 Tibo 是否发布重置预告"/>
     <Button Name="Update" Grid.Row="3" Grid.Column="1" Height="28" Margin="0,1,0,0" FontSize="12" Content="检查更新" Foreground="#006D5C" ToolTip="从 GitHub 检查启动器更新"/>
    </Grid>

@@ -56,10 +56,13 @@ class HomeTests {
             Require(!System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceNames().Any(n=>n=="core.zip"||n.EndsWith(".msi")||n=="VC_redist.x64.exe"),"thin distribution");
             Require(!Route.Profile(null).Contains("DIRECT"),"no direct fallback when unset");
             var dir=Directory.CreateDirectory("offline-check-"+Guid.NewGuid().ToString("N")).FullName;
-            string previousSetup=Path.Combine("assets","v8.0.1.exe");
-            if(File.Exists(previousSetup)){
+            foreach(string version in new[]{"v8.0.1","v8.1.0"}){
+                string previousSetup=Path.Combine("assets",version+".exe");
+                if(!File.Exists(previousSetup))continue;
                 var old=File.ReadAllBytes(previousSetup);
-                Require(Upgrade.Digest(old)=="2D1210B1830ED6272D22AF6B68D01436E9D4B12AE6DF0ACA975CA6F6EEFD2C46","pinned public v8.0.1");
+                string expected=version=="v8.0.1"?"2D1210B1830ED6272D22AF6B68D01436E9D4B12AE6DF0ACA975CA6F6EEFD2C46":
+                    "7725C4A9C6E93F4E397676ECC72935250BBD0C76673B1AE32FB56002CADD9158";
+                Require(Upgrade.Digest(old)==expected,"pinned public "+version);
                 var archive=System.Reflection.Assembly.ReflectionOnlyLoad(old);
                 var target=Path.Combine(dir,"ChatGPT代理启动器-v8.exe");
                 byte[] installed;
@@ -68,11 +71,19 @@ class HomeTests {
                 File.WriteAllBytes(target,installed);
                 var payload=Home.Bytes("Launcher.exe");
                 Home.Extract(target,"Launcher.exe");
-                Require(payload.SequenceEqual(File.ReadAllBytes(target)),"manual upgrade from public v8.0.1");
+                Require(payload.SequenceEqual(File.ReadAllBytes(target)),"manual upgrade from public "+version);
+                // v8.1.0 was the first release with an in-app updater.
+                if(version=="v8.0.1"){File.Delete(target);continue;}
                 File.WriteAllBytes(target,installed);
                 int restarts=0;
-                Upgrade.ApplyTo(target,"Test-"+Guid.NewGuid().ToString("N"),Upgrade.Digest(installed),payload,()=>restarts++);
-                Require(restarts==1&&payload.SequenceEqual(File.ReadAllBytes(target)),"isolated update and restart callback");
+                string gate="Test-"+Guid.NewGuid().ToString("N");
+                Upgrade.ApplyTo(target,gate,Upgrade.Digest(installed),payload,()=>{
+                    bool first;
+                    using(var check=new System.Threading.Mutex(false,gate,out first))
+                        Require(first,"restart can take launcher mutex");
+                    restarts++;
+                });
+                Require(restarts==1&&payload.SequenceEqual(File.ReadAllBytes(target)),"isolated update and restart from "+version);
                 File.Delete(target);
             }
             var core=Path.Combine(dir,"ChatGPT-Route-Core.exe");Home.ExtractCore(core);

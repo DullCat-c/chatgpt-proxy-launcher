@@ -83,13 +83,16 @@ internal static class Home {
         if(!File.Exists(path)||new FileInfo(path).Length>=500000)return false;
         var data=File.ReadAllBytes(path);
         if(data.SequenceEqual(Bytes(resource)))return true;
-        // Recognize the private v8 and the public v8.0.1 installer payloads.
+        // Accept known v8 payloads only. Self-updates leave the helper and notice in place.
         using(var hash=SHA256.Create()){
             var digest=BitConverter.ToString(hash.ComputeHash(data)).Replace("-","");
             return (resource=="Launcher.exe"&&digest=="AFE6FB19A1E23E018186EAE0A97B32B0D5D77ED3BC08591020257F766DA1D5E8")
                 || (resource=="Helper.exe"&&digest=="6762F619AABDCAB18A99B6120225294E227731C099660B023D86B432CB452396")
                 || (resource=="Launcher.exe"&&digest=="E9C35C6B54D6D73AEEBC0225E5E5CC227891ABBB5C5EF0F9DBC90C843DBB28EB")
                 || (resource=="Helper.exe"&&digest=="DBABBA0CFF266ADFDB6374715948445FFDEE028D92434D64041B94C46558480F")
+                || (resource=="Launcher.exe"&&digest=="3C2E0B2A31CC629BA8EAB8B6EB6DCAB5DFDBE6520DEFAA599FB2A93468127D68")
+                || (resource=="Helper.exe"&&digest=="84D9AD3E5CA8BC39B704681FD649728181661774E94198C0AB9FB6AC7EA7891B")
+                || (resource=="NOTICE.txt"&&digest=="3EA67A6A7439B38ACE4D3059A0E8AC11D60DF96A94273735B1DA4B1E8692A1E1")
                 || (resource=="NOTICE.txt"&&digest=="6E9DAE1C26F1A06D31A6B7734D5F53D9B08E47ACE6BEEF96F9AC282C0EE89A47")
                 || (resource=="NOTICE.txt"&&digest=="90D59DBE295CE98455A99AA0BAFF97E78ACCBC2A87D2BAC5F3A390443D2ABDE3");
         }
@@ -259,5 +262,5 @@ internal static class Home {
         return legacy;
     }
     internal static bool ExistingStartup{get{return OldStartup(CurrentRun(Chat));}}
-    internal static void Open(){Start(Launcher,"");}
+    internal static void Open(bool tray=false){Start(Launcher,tray?"--tray":"");}
 }
